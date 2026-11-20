@@ -1,0 +1,31 @@
+name: Packaging
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  packaged-themes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+
+      - name: List and copy the default theme from an installed wheel
+        shell: bash
+        run: |
+          uv build --out-dir "$RUNNER_TEMP/dist"
+          export UV_TOOL_DIR="$RUNNER_TEMP/tools" UV_TOOL_BIN_DIR="$RUNNER_TEMP/bin"
+          uv tool install "$RUNNER_TEMP"/dist/*.whl
+
+          theme_css="$GITHUB_WORKSPACE/src/htpy_uikit/tailwind-themes/theme.css"
+          cd "$RUNNER_TEMP"
+          "$UV_TOOL_BIN_DIR/htpyuikit" themes | grep -E '[0-9]+\. theme$'
+          "$UV_TOOL_BIN_DIR/htpyuikit" add-theme --theme default --dest theme.css
+          cmp "$theme_css" theme.css
